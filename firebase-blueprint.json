@@ -1,0 +1,227 @@
+{
+  "entities": {
+    "SlotLock": {
+      "title": "SlotLock",
+      "description": "Public, non-PII occupancy lock preventing double-booking of a stylist time slot in real time.",
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string",
+          "description": "Appointment calendar date in YYYY-MM-DD format.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "timeSlot": {
+          "type": "string",
+          "description": "24-hour slot start time in HH:MM format.",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^[0-9]{2}:[0-9]{2}$"
+        },
+        "stylistId": {
+          "type": "string",
+          "description": "Identifier of the assigned senior stylist.",
+          "minLength": 2,
+          "maxLength": 32,
+          "enum": ["ananya", "rohan", "meera", "kabir"]
+        },
+        "serviceId": {
+          "type": "string",
+          "description": "Identifier of the reserved service.",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "description": "Occupancy state for the slot lock.",
+          "enum": ["booked"]
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Authenticated user UID if signed in, or 'guest' for walk-in web reservations.",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the slot was locked."
+        }
+      },
+      "required": ["date", "timeSlot", "stylistId", "serviceId", "status", "ownerId", "createdAt"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Private salon appointment record containing guest contact details and service reservation.",
+      "type": "object",
+      "properties": {
+        "bookingRef": {
+          "type": "string",
+          "description": "Human-readable reservation reference code.",
+          "minLength": 6,
+          "maxLength": 24,
+          "pattern": "^DCN-[A-Z0-9]+$"
+        },
+        "slotKey": {
+          "type": "string",
+          "description": "Deterministic ID of the paired slot_locks document.",
+          "minLength": 10,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "serviceId": {
+          "type": "string",
+          "description": "Selected service identifier.",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "serviceName": {
+          "type": "string",
+          "description": "Display name of the booked service.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "stylistId": {
+          "type": "string",
+          "description": "Assigned stylist identifier.",
+          "minLength": 2,
+          "maxLength": 32,
+          "enum": ["ananya", "rohan", "meera", "kabir"]
+        },
+        "stylistName": {
+          "type": "string",
+          "description": "Display name of the assigned stylist.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "date": {
+          "type": "string",
+          "description": "Appointment date YYYY-MM-DD.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "timeSlot": {
+          "type": "string",
+          "description": "Appointment start time HH:MM.",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^[0-9]{2}:[0-9]{2}$"
+        },
+        "durationMin": {
+          "type": "number",
+          "description": "Estimated service duration in minutes."
+        },
+        "priceInr": {
+          "type": "number",
+          "description": "Indicative starting price in INR."
+        },
+        "guestName": {
+          "type": "string",
+          "description": "Guest full name (PII).",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "guestPhone": {
+          "type": "string",
+          "description": "Guest phone/WhatsApp number (PII).",
+          "minLength": 8,
+          "maxLength": 20,
+          "pattern": "^[+0-9\\s\\-]+$"
+        },
+        "guestEmail": {
+          "type": "string",
+          "description": "Guest email address (PII).",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional hair history or preference note.",
+          "maxLength": 400
+        },
+        "language": {
+          "type": "string",
+          "description": "Guest preferred communication language.",
+          "enum": ["en", "as", "hi"]
+        },
+        "status": {
+          "type": "string",
+          "description": "Current reservation lifecycle state.",
+          "enum": ["confirmed", "completed", "cancelled"]
+        },
+        "userId": {
+          "type": "string",
+          "description": "Authenticated user UID or 'guest'.",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last status update."
+        }
+      },
+      "required": [
+        "bookingRef",
+        "slotKey",
+        "serviceId",
+        "serviceName",
+        "stylistId",
+        "stylistName",
+        "date",
+        "timeSlot",
+        "durationMin",
+        "priceInr",
+        "guestName",
+        "guestPhone",
+        "guestEmail",
+        "notes",
+        "language",
+        "status",
+        "userId",
+        "createdAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Trusted salon staff/admin lookup record keyed by UID.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/slot_locks/{slotKey}": {
+      "schema": { "$ref": "#/entities/SlotLock" },
+      "description": "Public real-time slot occupancy table containing zero PII so clients can see live availability without exposing guest records."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Private PII-isolated appointment reservations; write-only for unauthenticated guests, readable only by the verified owner or salon admin."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Read-only admin registry used by security rules for staff RBAC checks."
+    }
+  }
+}

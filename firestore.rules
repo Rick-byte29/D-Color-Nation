@@ -1,0 +1,204 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared Primitive Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 3 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'johnpaul48811@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Pillar 2: Validation Blueprint for SlotLock (Zero-PII Public Schedule)
+    function isValidSlotLock(data) {
+      return data.keys().hasAll([
+          'date', 'timeSlot', 'stylistId', 'serviceId', 'status', 'ownerId', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'date', 'timeSlot', 'stylistId', 'serviceId', 'status', 'ownerId', 'createdAt'
+        ])
+        && data.date is string
+        && data.date.size() == 10
+        && data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.timeSlot is string
+        && data.timeSlot.size() == 5
+        && data.timeSlot.matches('^[0-9]{2}:[0-9]{2}$')
+        && data.stylistId is string
+        && data.stylistId.size() >= 2
+        && data.stylistId.size() <= 32
+        && data.stylistId in ['ananya', 'rohan', 'meera', 'kabir']
+        && data.serviceId is string
+        && data.serviceId.size() >= 2
+        && data.serviceId.size() <= 64
+        && data.serviceId.matches('^[a-z0-9\\-]+$')
+        && data.status is string
+        && data.status == 'booked'
+        && data.ownerId is string
+        && data.ownerId.size() >= 3
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.createdAt is timestamp;
+    }
+
+    // Pillar 2: Validation Blueprint for Booking (PII-Isolated Private Record)
+    function isValidBooking(data) {
+      return data.keys().hasAll([
+          'bookingRef', 'slotKey', 'serviceId', 'serviceName', 'stylistId',
+          'stylistName', 'date', 'timeSlot', 'durationMin', 'priceInr',
+          'guestName', 'guestPhone', 'guestEmail', 'notes', 'language',
+          'status', 'userId', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'bookingRef', 'slotKey', 'serviceId', 'serviceName', 'stylistId',
+          'stylistName', 'date', 'timeSlot', 'durationMin', 'priceInr',
+          'guestName', 'guestPhone', 'guestEmail', 'notes', 'language',
+          'status', 'userId', 'createdAt', 'updatedAt'
+        ])
+        && data.bookingRef is string
+        && data.bookingRef.size() >= 6
+        && data.bookingRef.size() <= 24
+        && data.bookingRef.matches('^DCN-[A-Z0-9]+$')
+        && data.slotKey is string
+        && data.slotKey.size() >= 10
+        && data.slotKey.size() <= 64
+        && data.slotKey.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.serviceId is string
+        && data.serviceId.size() >= 2
+        && data.serviceId.size() <= 64
+        && data.serviceId.matches('^[a-z0-9\\-]+$')
+        && data.serviceName is string
+        && data.serviceName.size() >= 2
+        && data.serviceName.size() <= 120
+        && data.stylistId is string
+        && data.stylistId.size() >= 2
+        && data.stylistId.size() <= 32
+        && data.stylistId in ['ananya', 'rohan', 'meera', 'kabir']
+        && data.stylistName is string
+        && data.stylistName.size() >= 2
+        && data.stylistName.size() <= 80
+        && data.date is string
+        && data.date.size() == 10
+        && data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.timeSlot is string
+        && data.timeSlot.size() == 5
+        && data.timeSlot.matches('^[0-9]{2}:[0-9]{2}$')
+        && data.durationMin is number
+        && data.durationMin >= 15
+        && data.durationMin <= 360
+        && data.priceInr is number
+        && data.priceInr >= 100
+        && data.priceInr <= 100000
+        && data.guestName is string
+        && data.guestName.size() >= 2
+        && data.guestName.size() <= 80
+        && data.guestPhone is string
+        && data.guestPhone.size() >= 8
+        && data.guestPhone.size() <= 20
+        && data.guestPhone.matches('^[+0-9\\s\\-]+$')
+        && data.guestEmail is string
+        && data.guestEmail.size() >= 5
+        && data.guestEmail.size() <= 120
+        && data.notes is string
+        && data.notes.size() <= 400
+        && data.language is string
+        && data.language in ['en', 'as', 'hi']
+        && data.status is string
+        && data.status in ['confirmed', 'completed', 'cancelled']
+        && data.userId is string
+        && data.userId.size() >= 3
+        && data.userId.size() <= 128
+        && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.createdAt is timestamp
+        && (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    // Collection 1: Public Non-PII Real-Time Slot Availability Locks
+    match /slot_locks/{slotKey} {
+      allow get: if isValidId(slotKey);
+      allow list: if request.query.limit != null && request.query.limit <= 100;
+
+      allow create: if isValidId(slotKey)
+        && isValidSlotLock(incoming())
+        && incoming().createdAt == request.time
+        && ((isVerifiedUser() && incoming().ownerId == request.auth.uid)
+            || (!isSignedIn() && incoming().ownerId == 'guest'))
+        && !exists(/databases/$(database)/documents/slot_locks/$(slotKey));
+
+      allow update: if false;
+
+      allow delete: if isValidId(slotKey)
+        && (isAdmin() || (isVerifiedUser() && existing().ownerId == request.auth.uid));
+    }
+
+    // Collection 2: Private PII-Isolated Salon Bookings
+    match /bookings/{bookingId} {
+      allow get: if isValidId(bookingId)
+        && (isAdmin() || (isVerifiedUser() && existing().userId == request.auth.uid));
+
+      allow list: if request.query.limit != null
+        && request.query.limit <= 50
+        && (isAdmin() || (isVerifiedUser() && resource.data.userId == request.auth.uid));
+
+      allow create: if isValidId(bookingId)
+        && isValidBooking(incoming())
+        && incoming().status == 'confirmed'
+        && incoming().createdAt == request.time
+        && !('updatedAt' in incoming())
+        && ((isVerifiedUser() && incoming().userId == request.auth.uid)
+            || (!isSignedIn() && incoming().userId == 'guest'))
+        && existsAfter(/databases/$(database)/documents/slot_locks/$(incoming().slotKey));
+
+      allow update: if isValidId(bookingId)
+        && isValidBooking(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().userId == existing().userId
+        && incoming().slotKey == existing().slotKey
+        && incoming().bookingRef == existing().bookingRef
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            isVerifiedUser()
+            && existing().userId == request.auth.uid
+            && existing().status == 'confirmed'
+            && incoming().status == 'cancelled'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // Collection 3: Read-Only Admin Registry
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isVerifiedUser() && request.auth.uid == uid;
+      allow list, write: if false;
+    }
+  }
+}
