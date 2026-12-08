@@ -3,14 +3,17 @@ import assert from 'node:assert/strict';
 import {
   buildSlotKey,
   buildWhatsAppUrl,
+  calculateServicesTotals,
   computeSlotAvailability,
   DAILY_TIME_SLOTS,
   formatPriceInr,
   formatTimeSlotLabel,
   generateBookingRef,
   getUpcomingDates,
+  toggleServiceSelection,
   validateBookingDraft,
 } from './bookingLogic';
+import { SERVICES } from '../data/salonData';
 
 test('buildSlotKey produces Firestore-safe deterministic IDs', () => {
   const key = buildSlotKey('2026-12-10', 'ananya', '13:30');
@@ -20,21 +23,17 @@ test('buildSlotKey produces Firestore-safe deterministic IDs', () => {
 
 test('computeSlotAvailability marks booked and past slots accurately', () => {
   const booked = new Set<string>(['2026-12-10_ananya_1430', '2026-12-10_ananya_1630']);
-  const nowAtNoon = new Date(2026, 11, 10, 12, 0, 0); // Dec 10, 2026 12:00
+  const nowAtNoon = new Date(2026, 11, 10, 12, 0, 0);
   const slots = computeSlotAvailability('2026-12-10', 'ananya', booked, nowAtNoon);
 
   assert.equal(slots.length, DAILY_TIME_SLOTS.length);
   const byTime = Object.fromEntries(slots.map((s) => [s.timeSlot, s.status]));
 
-  // 10:00, 11:00, 12:00 are <= 12:30 cutoff so they must be past
   assert.equal(byTime['10:00'], 'past');
   assert.equal(byTime['12:00'], 'past');
-  // 13:30 is available
   assert.equal(byTime['13:30'], 'available');
-  // 14:30 & 16:30 are booked
   assert.equal(byTime['14:30'], 'booked');
   assert.equal(byTime['16:30'], 'booked');
-  // 18:30 is available
   assert.equal(byTime['18:30'], 'available');
 });
 
@@ -46,9 +45,22 @@ test('computeSlotAvailability treats future dates as open unless booked', () => 
   assert.equal(slots[1].status, 'available');
 });
 
-test('validateBookingDraft rejects invalid inputs and accepts clean drafts', () => {
+test('multi-service selection toggles cleanly and computes combined totals', () => {
+  const added = toggleServiceSelection(['architectural-haircut'], 'botanical-scalp-ritual');
+  assert.deepEqual(added, ['architectural-haircut', 'botanical-scalp-ritual']);
+
+  const totals = calculateServicesTotals(added, SERVICES);
+  assert.equal(totals.selectedServices.length, 2);
+  assert.equal(totals.totalPriceInr, 850 + 1850);
+  assert.equal(totals.totalDurationMin, 60 + 75);
+
+  const removed = toggleServiceSelection(added, 'architectural-haircut');
+  assert.deepEqual(removed, ['botanical-scalp-ritual']);
+});
+
+test('validateBookingDraft rejects invalid inputs and accepts multi-service drafts', () => {
   const invalidErrors = validateBookingDraft({
-    serviceId: '',
+    serviceIds: [],
     stylistId: 'ananya',
     date: 'not-a-date',
     timeSlot: '25:99',
@@ -59,7 +71,7 @@ test('validateBookingDraft rejects invalid inputs and accepts clean drafts', () 
     language: 'en',
   });
 
-  assert.equal(invalidErrors.serviceId, 'required_service');
+  assert.equal(invalidErrors.serviceIds, 'required_service');
   assert.equal(invalidErrors.date, 'required_date');
   assert.equal(invalidErrors.timeSlot, 'required_slot');
   assert.equal(invalidErrors.guestName, 'invalid_name');
@@ -67,7 +79,7 @@ test('validateBookingDraft rejects invalid inputs and accepts clean drafts', () 
   assert.equal(invalidErrors.guestEmail, 'invalid_email');
 
   const validErrors = validateBookingDraft({
-    serviceId: 'dimensional-balayage',
+    serviceIds: ['dimensional-balayage', 'botanical-scalp-ritual'],
     stylistId: 'ananya',
     date: '2026-12-15',
     timeSlot: '11:00',

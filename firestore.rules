@@ -75,7 +75,7 @@ service cloud.firestore {
           'status', 'userId', 'createdAt'
         ])
         && data.keys().hasOnly([
-          'bookingRef', 'slotKey', 'serviceId', 'serviceName', 'stylistId',
+          'bookingRef', 'slotKey', 'serviceId', 'serviceIds', 'serviceName', 'stylistId',
           'stylistName', 'date', 'timeSlot', 'durationMin', 'priceInr',
           'guestName', 'guestPhone', 'guestEmail', 'notes', 'language',
           'status', 'userId', 'createdAt', 'updatedAt'
@@ -92,9 +92,17 @@ service cloud.firestore {
         && data.serviceId.size() >= 2
         && data.serviceId.size() <= 64
         && data.serviceId.matches('^[a-z0-9\\-]+$')
+        && (!('serviceIds' in data) || (
+          data.serviceIds is list
+          && data.serviceIds.size() >= 1
+          && data.serviceIds.size() <= 9
+          && data.serviceIds[0] is string
+          && data.serviceIds[0].size() >= 2
+          && data.serviceIds[0].size() <= 64
+        ))
         && data.serviceName is string
         && data.serviceName.size() >= 2
-        && data.serviceName.size() <= 120
+        && data.serviceName.size() <= 240
         && data.stylistId is string
         && data.stylistId.size() >= 2
         && data.stylistId.size() <= 32
@@ -110,10 +118,10 @@ service cloud.firestore {
         && data.timeSlot.matches('^[0-9]{2}:[0-9]{2}$')
         && data.durationMin is number
         && data.durationMin >= 15
-        && data.durationMin <= 360
+        && data.durationMin <= 960
         && data.priceInr is number
         && data.priceInr >= 100
-        && data.priceInr <= 100000
+        && data.priceInr <= 250000
         && data.guestName is string
         && data.guestName.size() >= 2
         && data.guestName.size() <= 80

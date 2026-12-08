@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Calendar, Check, Clock, MessageCircle } from 'lucide-react';
-import { motion } from 'motion/react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Calendar, Check, ChevronDown, Clock, MessageCircle, X } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { SERVICES, STYLISTS } from '../data/salonData';
 import type { SiteCopy } from '../i18n/translations';
 import {
@@ -15,18 +15,20 @@ import type {
 } from '../types/salon';
 import {
   buildWhatsAppUrl,
+  calculateServicesTotals,
   computeSlotAvailability,
   formatPriceInr,
   formatTimeSlotLabel,
   getUpcomingDates,
+  toggleServiceSelection,
   validateBookingDraft,
 } from '../utils/bookingLogic';
 
 interface BookingSectionProps {
   copy: SiteCopy;
   language: Language;
-  selectedServiceId: string;
-  onServiceIdChange: (serviceId: string) => void;
+  selectedServiceIds: string[];
+  onServiceIdsChange: (serviceIds: string[]) => void;
 }
 
 const LOCALE_MAP: Record<Language, string> = {
@@ -49,11 +51,13 @@ function formatDateChip(dateISO: string, language: Language) {
 export function BookingSection({
   copy,
   language,
-  selectedServiceId,
-  onServiceIdChange,
+  selectedServiceIds,
+  onServiceIdsChange,
 }: BookingSectionProps) {
   const upcomingDates = useMemo(() => getUpcomingDates(new Date(), 10), []);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
+  const [dropdownOpen, setDropdownOpen] = useState<boolean>(false);
   const [stylistId, setStylistId] = useState<Stylist['id']>('ananya');
   const [selectedDate, setSelectedDate] = useState<string>(
     () => upcomingDates[1] ?? upcomingDates[0]
@@ -71,6 +75,33 @@ export function BookingSection({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [confirmedBooking, setConfirmedBooking] = useState<BookingRecord | null>(null);
+
+  // Close multi-select dropdown on outside click or Escape key
+  useEffect(() => {
+    if (!dropdownOpen) return;
+
+    const handlePointerDown = (event: MouseEvent) => {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target as Node)
+      ) {
+        setDropdownOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setDropdownOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [dropdownOpen]);
 
   // Real-time Firestore subscription for the selected date's slot locks
   useEffect(() => {
@@ -92,9 +123,9 @@ export function BookingSection({
     return unsubscribe;
   }, [selectedDate, copy.booking.genericError]);
 
-  const activeService = useMemo(
-    () => SERVICES.find((s) => s.id === selectedServiceId) ?? SERVICES[0],
-    [selectedServiceId]
+  const { selectedServices, totalPriceInr, totalDurationMin } = useMemo(
+    () => calculateServicesTotals(selectedServiceIds, SERVICES),
+    [selectedServiceIds]
   );
 
   const activeStylist = useMemo(
@@ -121,12 +152,33 @@ export function BookingSection({
     }
   }, [slotStatuses, selectedSlot]);
 
+  const handleToggleService = (serviceId: string) => {
+    const nextIds = toggleServiceSelection(selectedServiceIds, serviceId);
+    onServiceIdsChange(nextIds);
+    if (nextIds.length > 0) {
+      setErrors((prev) => ({ ...prev, serviceIds: undefined }));
+    }
+  };
+
+  const triggerDisplayText = useMemo(() => {
+    if (selectedServices.length === 0) {
+      return copy.booking.selectServicesPlaceholder;
+    }
+    if (selectedServices.length === 1) {
+      const only = selectedServices[0];
+      return `${only.number}. ${only.name[language]}`;
+    }
+    const names = selectedServices.map((s) => s.name[language]).join(', ');
+    return `${selectedServices.length} ${copy.booking.servicesSelectedSuffix} — ${names}`;
+  }, [selectedServices, language, copy.booking]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitError(null);
+    setDropdownOpen(false);
 
     const draft = {
-      serviceId: activeService.id,
+      serviceIds: selectedServiceIds,
       stylistId,
       date: selectedDate,
       timeSlot: selectedSlot,
@@ -145,7 +197,7 @@ export function BookingSection({
 
     setIsSubmitting(true);
     try {
-      const record = await createAtomicBooking(draft, activeService, activeStylist);
+      const record = await createAtomicBooking(draft, selectedServices, activeStylist);
       setConfirmedBooking(record);
       setSelectedSlot('');
       setNotes('');
@@ -169,6 +221,18 @@ export function BookingSection({
     const map = copy.booking.validation as Record<string, string>;
     return map[code] ?? copy.booking.genericError;
   };
+
+  const confirmedLocalizedServices = useMemo(() => {
+    if (!confirmedBooking) return [];
+    const ids =
+      confirmedBooking.serviceIds && confirmedBooking.serviceIds.length > 0
+        ? confirmedBooking.serviceIds
+        : [confirmedBooking.serviceId];
+    const resolved = ids
+      .map((id) => SERVICES.find((s) => s.id === id)?.name[language])
+      .filter((name): name is string => Boolean(name));
+    return resolved.length > 0 ? resolved : [confirmedBooking.serviceName];
+  }, [confirmedBooking, language]);
 
   return (
     <section
@@ -216,11 +280,11 @@ export function BookingSection({
 
             <dl className="mt-8 divide-y divide-[#E6E2DC] border-y border-[#E6E2DC] text-sm">
               <div className="py-3.5 flex justify-between gap-4">
-                <dt className="text-[#66615B]">{copy.booking.summaryService}</dt>
+                <dt className="text-[#66615B] shrink-0">
+                  {copy.booking.summaryService}
+                </dt>
                 <dd className="font-medium text-[#1C1A18] text-right">
-                  {SERVICES.find((s) => s.id === confirmedBooking.serviceId)?.name[
-                    language
-                  ] ?? confirmedBooking.serviceName}
+                  {confirmedLocalizedServices.join(' + ')}
                 </dd>
               </div>
               <div className="py-3.5 flex justify-between gap-4">
@@ -242,6 +306,14 @@ export function BookingSection({
                 </dd>
               </div>
               <div className="py-3.5 flex justify-between gap-4">
+                <dt className="text-[#66615B]">
+                  {copy.booking.totalDurationLabel}
+                </dt>
+                <dd className="font-medium text-[#1C1A18] tabular-nums">
+                  {confirmedBooking.durationMin} {copy.services.minutesSuffix}
+                </dd>
+              </div>
+              <div className="py-3.5 flex justify-between gap-4">
                 <dt className="text-[#66615B]">{copy.booking.summaryEstimate}</dt>
                 <dd className="font-medium text-[#1C1A18] tabular-nums">
                   {formatPriceInr(confirmedBooking.priceInr)}
@@ -252,7 +324,7 @@ export function BookingSection({
             <div className="mt-8 flex flex-col sm:flex-row gap-3">
               <a
                 href={buildWhatsAppUrl(
-                  `Hello D' Color Nation! My appointment is confirmed.\nRef: ${confirmedBooking.bookingRef}\nService: ${confirmedBooking.serviceName}\nSpecialist: ${confirmedBooking.stylistName}\nDate: ${confirmedBooking.date} at ${formatTimeSlotLabel(confirmedBooking.timeSlot)}\nName: ${confirmedBooking.guestName}`
+                  `Hello D' Color Nation! My appointment is confirmed.\nRef: ${confirmedBooking.bookingRef}\nServices: ${confirmedBooking.serviceName}\nSpecialist: ${confirmedBooking.stylistName}\nDate: ${confirmedBooking.date} at ${formatTimeSlotLabel(confirmedBooking.timeSlot)}\nEstimated Total: ${formatPriceInr(confirmedBooking.priceInr)}\nName: ${confirmedBooking.guestName}`
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -278,31 +350,174 @@ export function BookingSection({
           >
             {/* Left 8 Columns: Interactive Selection Steps */}
             <div className="lg:col-span-8 space-y-10">
-              {/* Step 01: Service Selection */}
-              <div>
-                <label
-                  htmlFor="booking-service-select"
+              {/* Step 01: Multi-Select Service Dropdown */}
+              <div ref={dropdownRef} className="relative">
+                <span
+                  id="booking-services-label"
                   className="block font-display text-base font-medium text-[#1C1A18] mb-3"
                 >
                   {copy.booking.stepService}
-                </label>
-                <select
-                  id="booking-service-select"
-                  value={activeService.id}
-                  onChange={(e) => onServiceIdChange(e.target.value)}
-                  className="w-full px-4 py-3.5 text-sm text-[#1C1A18] bg-[#FAF9F7] border border-[#E6E2DC] rounded-lg focus:border-[#1C1A18] transition-colors cursor-pointer"
+                </span>
+
+                <button
+                  type="button"
+                  id="booking-services-trigger"
+                  data-testid="services-dropdown-trigger"
+                  aria-labelledby="booking-services-label booking-services-trigger"
+                  aria-haspopup="listbox"
+                  aria-expanded={dropdownOpen}
+                  aria-controls="booking-services-listbox"
+                  onClick={() => setDropdownOpen((open) => !open)}
+                  className={`w-full px-4 py-3.5 text-left text-sm rounded-lg border flex items-center justify-between gap-3 transition-colors cursor-pointer ${
+                    dropdownOpen
+                      ? 'bg-white border-[#1C1A18] text-[#1C1A18]'
+                      : 'bg-[#FAF9F7] border-[#E6E2DC] hover:border-[#9A7B56] text-[#1C1A18]'
+                  }`}
                 >
-                  {SERVICES.map((service) => (
-                    <option key={service.id} value={service.id}>
-                      {service.number}. {service.name[language]} —{' '}
-                      {formatPriceInr(service.priceInr)} ({service.durationMin}{' '}
-                      {copy.services.minutesSuffix})
-                    </option>
-                  ))}
-                </select>
-                {errors.serviceId && (
+                  <span
+                    className={`truncate ${
+                      selectedServices.length === 0
+                        ? 'text-[#8C867F]'
+                        : 'text-[#1C1A18] font-medium'
+                    }`}
+                  >
+                    {triggerDisplayText}
+                  </span>
+                  <div className="flex items-center gap-2.5 shrink-0">
+                    {selectedServices.length > 0 && (
+                      <span className="text-xs text-[#7C6040] tabular-nums font-medium">
+                        {formatPriceInr(totalPriceInr)}
+                      </span>
+                    )}
+                    <ChevronDown
+                      className={`w-4 h-4 text-[#66615B] transition-transform duration-200 ${
+                        dropdownOpen ? 'rotate-180 text-[#1C1A18]' : ''
+                      }`}
+                    />
+                  </div>
+                </button>
+
+                <AnimatePresence>
+                  {dropdownOpen && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                      className="absolute z-30 left-0 right-0 mt-2 bg-white border border-[#E6E2DC] rounded-lg shadow-[0_18px_44px_rgba(28,26,24,0.10)] overflow-hidden"
+                    >
+                      <div
+                        id="booking-services-listbox"
+                        role="listbox"
+                        aria-multiselectable="true"
+                        aria-labelledby="booking-services-label"
+                        data-testid="services-dropdown-menu"
+                        className="max-h-72 overflow-y-auto divide-y divide-[#F2F0EC]"
+                      >
+                        {SERVICES.map((service) => {
+                          const isSelected = selectedServiceIds.includes(service.id);
+                          return (
+                            <button
+                              key={service.id}
+                              type="button"
+                              role="option"
+                              aria-selected={isSelected}
+                              data-service-option={service.id}
+                              onClick={() => handleToggleService(service.id)}
+                              className={`w-full px-4 py-3 text-left flex items-center justify-between gap-3 transition-colors cursor-pointer ${
+                                isSelected
+                                  ? 'bg-[#FAF9F7]'
+                                  : 'bg-white hover:bg-[#FAF9F7]'
+                              }`}
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+                                <span
+                                  aria-hidden="true"
+                                  className={`w-[18px] h-[18px] rounded-[4px] border flex items-center justify-center shrink-0 transition-colors ${
+                                    isSelected
+                                      ? 'bg-[#1C1A18] border-[#1C1A18] text-white'
+                                      : 'bg-white border-[#C8C0B4]'
+                                  }`}
+                                >
+                                  {isSelected && <Check className="w-3 h-3 stroke-[2.5]" />}
+                                </span>
+                                <span className="text-xs text-[#7C6040] tabular-nums shrink-0">
+                                  {service.number}
+                                </span>
+                                <span className="text-sm font-medium text-[#1C1A18] truncate">
+                                  {service.name[language]}
+                                </span>
+                              </div>
+                              <div className="flex items-baseline gap-2.5 shrink-0 text-right">
+                                <span className="text-xs text-[#66615B] tabular-nums hidden sm:inline">
+                                  {service.durationMin} {copy.services.minutesSuffix}
+                                </span>
+                                <span className="text-sm font-medium text-[#1C1A18] tabular-nums">
+                                  {formatPriceInr(service.priceInr)}
+                                </span>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <div className="px-4 py-2.5 bg-[#FAF9F7] border-t border-[#E6E2DC] flex items-center justify-between gap-3">
+                        <span className="text-xs text-[#66615B] tabular-nums">
+                          {selectedServices.length} {copy.booking.servicesSelectedSuffix}
+                          {selectedServices.length > 0 && (
+                            <>
+                              {' · '}
+                              <span className="font-medium text-[#1C1A18]">
+                                {formatPriceInr(totalPriceInr)}
+                              </span>
+                              {' · '}
+                              {totalDurationMin} {copy.services.minutesSuffix}
+                            </>
+                          )}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setDropdownOpen(false)}
+                          className="px-3.5 py-1.5 text-xs font-medium bg-[#1C1A18] text-white rounded-md hover:bg-[#332F2B] transition-colors cursor-pointer"
+                        >
+                          {copy.booking.doneSelecting}
+                        </button>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {/* Selected Services Removable List */}
+                {selectedServices.length > 0 && (
+                  <div
+                    className="mt-3 flex flex-wrap gap-2"
+                    data-testid="selected-services-list"
+                  >
+                    {selectedServices.map((service) => (
+                      <div
+                        key={service.id}
+                        className="inline-flex items-center gap-2 pl-3 pr-2 py-1.5 rounded-md border border-[#E6E2DC] bg-[#FAF9F7] text-xs text-[#1C1A18]"
+                      >
+                        <span className="font-medium">{service.name[language]}</span>
+                        <span className="text-[#7C6040] tabular-nums">
+                          {formatPriceInr(service.priceInr)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleService(service.id)}
+                          aria-label={`${copy.booking.removeServiceLabel} ${service.name[language]}`}
+                          className="p-0.5 rounded text-[#66615B] hover:text-[#1C1A18] hover:bg-[#E6E2DC]/60 transition-colors cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {errors.serviceIds && (
                   <p role="alert" className="mt-2 text-xs text-red-700">
-                    {getValidationText(errors.serviceId)}
+                    {getValidationText(errors.serviceIds)}
                   </p>
                 )}
               </div>
@@ -619,7 +834,10 @@ export function BookingSection({
             </div>
 
             {/* Right 4 Columns: Sticky Reservation Summary */}
-            <aside className="lg:col-span-4 lg:sticky lg:top-24 rounded-xl border border-[#E6E2DC] bg-[#FAF9F7] p-6 sm:p-8">
+            <aside
+              data-testid="reservation-summary"
+              className="lg:col-span-4 lg:sticky lg:top-24 rounded-xl border border-[#E6E2DC] bg-[#FAF9F7] p-6 sm:p-8"
+            >
               <h3 className="font-display text-lg font-medium text-[#1C1A18] pb-4 border-b border-[#E6E2DC]">
                 {copy.booking.summaryTitle}
               </h3>
@@ -628,9 +846,32 @@ export function BookingSection({
                 <div>
                   <dt className="text-xs text-[#66615B]">
                     {copy.booking.summaryService}
+                    {selectedServices.length > 0 && (
+                      <span className="ml-1.5 tabular-nums text-[#7C6040]">
+                        ({selectedServices.length})
+                      </span>
+                    )}
                   </dt>
-                  <dd className="mt-0.5 font-medium text-[#1C1A18]">
-                    {activeService.name[language]}
+                  <dd className="mt-1.5">
+                    {selectedServices.length === 0 ? (
+                      <span className="text-[#8C867F]">—</span>
+                    ) : (
+                      <ul className="space-y-1.5">
+                        {selectedServices.map((service) => (
+                          <li
+                            key={service.id}
+                            className="flex items-baseline justify-between gap-3"
+                          >
+                            <span className="font-medium text-[#1C1A18] leading-snug">
+                              {service.name[language]}
+                            </span>
+                            <span className="text-xs text-[#66615B] tabular-nums shrink-0">
+                              {formatPriceInr(service.priceInr)}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </dd>
                 </div>
 
@@ -668,12 +909,29 @@ export function BookingSection({
                   </div>
                 </div>
 
+                {totalDurationMin > 0 && (
+                  <div className="pt-3 border-t border-[#E6E2DC] flex items-baseline justify-between">
+                    <dt className="text-xs text-[#66615B]">
+                      {copy.booking.totalDurationLabel}
+                    </dt>
+                    <dd
+                      data-testid="summary-total-duration"
+                      className="text-sm font-medium text-[#1C1A18] tabular-nums"
+                    >
+                      {totalDurationMin} {copy.services.minutesSuffix}
+                    </dd>
+                  </div>
+                )}
+
                 <div className="pt-4 border-t border-[#E6E2DC] flex items-baseline justify-between">
                   <dt className="text-xs text-[#66615B]">
                     {copy.booking.summaryEstimate}
                   </dt>
-                  <dd className="font-display text-2xl font-light text-[#1C1A18] tabular-nums">
-                    {formatPriceInr(activeService.priceInr)}
+                  <dd
+                    data-testid="summary-total-price"
+                    className="font-display text-2xl font-light text-[#1C1A18] tabular-nums"
+                  >
+                    {formatPriceInr(totalPriceInr)}
                   </dd>
                 </div>
               </dl>

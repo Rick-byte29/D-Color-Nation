@@ -1,6 +1,7 @@
 import type {
   BookingDraft,
   BookingValidationErrors,
+  ServiceItem,
   SlotStatusItem,
   Stylist,
 } from '../types/salon';
@@ -110,6 +111,34 @@ export function generateBookingRef(randomSeed?: number): string {
   return `DCN-${code}`;
 }
 
+export function toggleServiceSelection(
+  currentIds: readonly string[],
+  targetId: string
+): string[] {
+  if (currentIds.includes(targetId)) {
+    return currentIds.filter((id) => id !== targetId);
+  }
+  return [...currentIds, targetId];
+}
+
+export function calculateServicesTotals(
+  selectedIds: readonly string[],
+  catalog: readonly ServiceItem[]
+): {
+  selectedServices: ServiceItem[];
+  totalPriceInr: number;
+  totalDurationMin: number;
+} {
+  const selectedSet = new Set(selectedIds);
+  const selectedServices = catalog.filter((item) => selectedSet.has(item.id));
+  const totalPriceInr = selectedServices.reduce((sum, item) => sum + item.priceInr, 0);
+  const totalDurationMin = selectedServices.reduce(
+    (sum, item) => sum + item.durationMin,
+    0
+  );
+  return { selectedServices, totalPriceInr, totalDurationMin };
+}
+
 const DATE_PATTERN = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
 const TIME_PATTERN = /^[0-9]{2}:[0-9]{2}$/;
 const SERVICE_ID_PATTERN = /^[a-z0-9-]+$/;
@@ -117,8 +146,17 @@ const PHONE_PATTERN = /^[+0-9\s-]+$/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export function sanitizeDraft(draft: BookingDraft): BookingDraft {
+  const uniqueIds = Array.from(
+    new Set(
+      draft.serviceIds
+        .map((id) => id.trim())
+        .filter((id) => id.length > 0)
+    )
+  ).slice(0, 9);
+
   return {
     ...draft,
+    serviceIds: uniqueIds,
     guestName: draft.guestName.trim().slice(0, 80),
     guestPhone: draft.guestPhone.trim().slice(0, 20),
     guestEmail: draft.guestEmail.trim().toLowerCase().slice(0, 120),
@@ -130,8 +168,11 @@ export function validateBookingDraft(draft: BookingDraft): BookingValidationErro
   const errors: BookingValidationErrors = {};
   const clean = sanitizeDraft(draft);
 
-  if (!clean.serviceId || !SERVICE_ID_PATTERN.test(clean.serviceId) || clean.serviceId.length > 64) {
-    errors.serviceId = 'required_service';
+  if (
+    clean.serviceIds.length === 0 ||
+    clean.serviceIds.some((id) => !SERVICE_ID_PATTERN.test(id) || id.length > 64)
+  ) {
+    errors.serviceIds = 'required_service';
   }
 
   if (!VALID_STYLIST_IDS.includes(clean.stylistId)) {

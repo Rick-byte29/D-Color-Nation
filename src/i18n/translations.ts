@@ -56,6 +56,7 @@ export interface SiteCopy {
     minutesSuffix: string;
     startingFrom: string;
     reserveAction: string;
+    selectedAction: string;
   };
   brands: {
     label: string;
@@ -71,6 +72,11 @@ export interface SiteCopy {
     heading: string;
     subtitle: string;
     stepService: string;
+    selectServicesPlaceholder: string;
+    servicesSelectedSuffix: string;
+    doneSelecting: string;
+    removeServiceLabel: string;
+    totalDurationLabel: string;
     stepStylist: string;
     stepDate: string;
     stepTime: string;
@@ -219,6 +225,7 @@ export const TRANSLATIONS: Record<Language, SiteCopy> = {
       minutesSuffix: 'min',
       startingFrom: 'From',
       reserveAction: 'Reserve',
+      selectedAction: 'Added',
     },
     brands: {
       label: 'Trusted Shampoos, Creams & Professional Formulations',
@@ -235,7 +242,12 @@ export const TRANSLATIONS: Record<Language, SiteCopy> = {
       heading: 'Book an appointment in real time.',
       subtitle:
         'View live chair availability by stylist and date. Once confirmed, your hour is reserved exclusively for you with zero double-booking.',
-      stepService: '01. Select Service',
+      stepService: '01. Select Services (Choose one or more)',
+      selectServicesPlaceholder: 'Choose one or more services...',
+      servicesSelectedSuffix: 'selected',
+      doneSelecting: 'Done',
+      removeServiceLabel: 'Remove',
+      totalDurationLabel: 'Estimated Duration',
       stepStylist: '02. Choose Specialist',
       stepDate: '03. Select Date',
       stepTime: '04. Real-Time Slot Availability',
@@ -389,6 +401,7 @@ export const TRANSLATIONS: Record<Language, SiteCopy> = {
       minutesSuffix: 'মিনিট',
       startingFrom: 'আৰম্ভণি',
       reserveAction: 'বুক কৰক',
+      selectedAction: 'বাছনি হ’ল',
     },
     brands: {
       label: 'আমাৰ বিশ্বস্ত চেম্পু, ক্ৰীম আৰু প্ৰফেশ্যনেল ব্ৰেণ্ডসমূহ',
@@ -405,7 +418,12 @@ export const TRANSLATIONS: Record<Language, SiteCopy> = {
       heading: 'ৰিয়েল-টাইমত আপোনাৰ এপইণ্টমেণ্ট বুক কৰক।',
       subtitle:
         'ষ্টাইলিষ্ট আৰু তাৰিখ অনুসৰি খালী সময় লগে লগে চাওক। বুকিং নিশ্চিত হোৱাৰ লগে লগে সেই সময়খিনি কেৱল আপোনাৰ বাবে সংৰক্ষিত হ’ব।',
-      stepService: '০১. সেৱা বাছনি কৰক',
+      stepService: '০১. সেৱাসমূহ বাছনি কৰক (একাধিক বাছনি কৰিব পাৰে)',
+      selectServicesPlaceholder: 'এটা বা একাধিক সেৱা বাছনি কৰক...',
+      servicesSelectedSuffix: 'টা বাছনি কৰা হৈছে',
+      doneSelecting: 'সম্পন্ন',
+      removeServiceLabel: 'আঁতৰাওক',
+      totalDurationLabel: 'আনুমানিক মুঠ সময়',
       stepStylist: '০২. বিশেষজ্ঞ বাছনি কৰক',
       stepDate: '০৩. তাৰিখ বাছনি কৰক',
       stepTime: '০৪. ৰিয়েল-টাইম খালী সময়',
@@ -559,6 +577,7 @@ export const TRANSLATIONS: Record<Language, SiteCopy> = {
       minutesSuffix: 'मिनट',
       startingFrom: 'शुरुआत',
       reserveAction: 'बुक करें',
+      selectedAction: 'चयनित',
     },
     brands: {
       label: 'हमारे विश्वसनीय शैंपू, क्रीम्स और प्रोफेशनल ब्रांड्स',
@@ -575,7 +594,12 @@ export const TRANSLATIONS: Record<Language, SiteCopy> = {
       heading: 'रियल-टाइम में अपना अपॉइंटमेंट बुक करें।',
       subtitle:
         'स्टाइलिस्ट और तारीख के अनुसार लाइव स्लॉट उपलब्धता देखें। पुष्टि होते ही आपका समय विशेष रूप से आपके लिए लॉक हो जाता है।',
-      stepService: '01. सेवा चुनें',
+      stepService: '01. सेवाएं चुनें (एक से अधिक चुन सकते हैं)',
+      selectServicesPlaceholder: 'एक या अधिक सेवाएं चुनें...',
+      servicesSelectedSuffix: 'चयनित',
+      doneSelecting: 'पूर्ण',
+      removeServiceLabel: 'हटाएं',
+      totalDurationLabel: 'अनुमानित कुल समय',
       stepStylist: '02. विशेषज्ञ चुनें',
       stepDate: '03. तारीख चुनें',
       stepTime: '04. रियल-टाइम स्लॉट उपलब्धता',

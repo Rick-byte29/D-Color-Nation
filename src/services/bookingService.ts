@@ -77,6 +77,9 @@ export function subscribeToUserBookings(
           bookingRef: String(data.bookingRef ?? ''),
           slotKey: String(data.slotKey ?? ''),
           serviceId: String(data.serviceId ?? ''),
+          serviceIds: Array.isArray(data.serviceIds)
+            ? data.serviceIds.map(String)
+            : [String(data.serviceId ?? '')].filter(Boolean),
           serviceName: String(data.serviceName ?? ''),
           stylistId: data.stylistId as Stylist['id'],
           stylistName: String(data.stylistName ?? ''),
@@ -108,10 +111,15 @@ export function subscribeToUserBookings(
 
 export async function createAtomicBooking(
   rawDraft: BookingDraft,
-  service: ServiceItem,
+  selectedServices: ServiceItem[],
   stylist: Stylist
 ): Promise<BookingRecord> {
   const draft = sanitizeDraft(rawDraft);
+  const primaryService = selectedServices[0];
+  if (!primaryService) {
+    throw new Error('At least one service must be selected.');
+  }
+
   const slotKey = buildSlotKey(draft.date, draft.stylistId, draft.timeSlot);
   const bookingRef = generateBookingRef();
   const bookingId = `bk_${slotKey}_${bookingRef.slice(4).toLowerCase()}`;
@@ -119,6 +127,20 @@ export async function createAtomicBooking(
   const currentUser = auth.currentUser;
   const ownerId =
     currentUser && currentUser.emailVerified ? currentUser.uid : 'guest';
+
+  const serviceIds = selectedServices.map((s) => s.id).slice(0, 9);
+  const combinedServiceName = selectedServices
+    .map((s) => s.name.en)
+    .join(' + ')
+    .slice(0, 240);
+  const totalDurationMin = Math.min(
+    960,
+    selectedServices.reduce((sum, s) => sum + s.durationMin, 0)
+  );
+  const totalPriceInr = Math.min(
+    250000,
+    selectedServices.reduce((sum, s) => sum + s.priceInr, 0)
+  );
 
   const slotLockRef = doc(db, 'slot_locks', slotKey);
   const bookingDocRef = doc(db, 'bookings', bookingId);
@@ -128,7 +150,7 @@ export async function createAtomicBooking(
     date: draft.date,
     timeSlot: draft.timeSlot,
     stylistId: draft.stylistId,
-    serviceId: service.id,
+    serviceId: primaryService.id,
     status: 'booked',
     ownerId,
     createdAt: serverTimestamp(),
@@ -137,14 +159,15 @@ export async function createAtomicBooking(
   batch.set(bookingDocRef, {
     bookingRef,
     slotKey,
-    serviceId: service.id,
-    serviceName: service.name.en.slice(0, 120),
+    serviceId: primaryService.id,
+    serviceIds,
+    serviceName: combinedServiceName,
     stylistId: stylist.id,
     stylistName: stylist.name.slice(0, 80),
     date: draft.date,
     timeSlot: draft.timeSlot,
-    durationMin: service.durationMin,
-    priceInr: service.priceInr,
+    durationMin: totalDurationMin,
+    priceInr: totalPriceInr,
     guestName: draft.guestName,
     guestPhone: draft.guestPhone,
     guestEmail: draft.guestEmail,
@@ -165,14 +188,15 @@ export async function createAtomicBooking(
     id: bookingId,
     bookingRef,
     slotKey,
-    serviceId: service.id,
-    serviceName: service.name.en,
+    serviceId: primaryService.id,
+    serviceIds,
+    serviceName: combinedServiceName,
     stylistId: stylist.id,
     stylistName: stylist.name,
     date: draft.date,
     timeSlot: draft.timeSlot,
-    durationMin: service.durationMin,
-    priceInr: service.priceInr,
+    durationMin: totalDurationMin,
+    priceInr: totalPriceInr,
     guestName: draft.guestName,
     guestPhone: draft.guestPhone,
     guestEmail: draft.guestEmail,

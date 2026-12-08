@@ -19,9 +19,9 @@ import type { Language, ServiceItem } from './types/salon';
 
 export default function App() {
   const [language, setLanguage] = useState<Language>('en');
-  const [selectedServiceId, setSelectedServiceId] = useState<string>(
-    SERVICES[2]?.id ?? SERVICES[0].id
-  );
+  const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>([
+    SERVICES[2]?.id ?? SERVICES[0].id,
+  ]);
   const [loaderDone, setLoaderDone] = useState<boolean>(false);
 
   const copy = TRANSLATIONS[language];
@@ -45,7 +45,9 @@ export default function App() {
 
   const handleSelectServiceForBooking = useCallback(
     (service: ServiceItem) => {
-      setSelectedServiceId(service.id);
+      setSelectedServiceIds((prev) =>
+        prev.includes(service.id) ? prev : [...prev, service.id]
+      );
       scrollToBooking();
     },
     [scrollToBooking]
@@ -80,6 +82,7 @@ export default function App() {
           <ServicesSection
             copy={copy}
             language={language}
+            selectedServiceIds={selectedServiceIds}
             onSelectServiceForBooking={handleSelectServiceForBooking}
           />
           <BrandsMarqueeSection copy={copy} language={language} />
@@ -87,8 +90,8 @@ export default function App() {
           <BookingSection
             copy={copy}
             language={language}
-            selectedServiceId={selectedServiceId}
-            onServiceIdChange={setSelectedServiceId}
+            selectedServiceIds={selectedServiceIds}
+            onServiceIdsChange={setSelectedServiceIds}
           />
           <TestimonialsSection copy={copy} language={language} />
           <FaqSection copy={copy} language={language} />

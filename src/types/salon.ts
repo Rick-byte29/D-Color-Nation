@@ -45,7 +45,7 @@ export interface SlotLockRecord {
 }
 
 export interface BookingDraft {
-  serviceId: string;
+  serviceIds: string[];
   stylistId: Stylist['id'];
   date: string;
   timeSlot: string;
@@ -57,7 +57,7 @@ export interface BookingDraft {
 }
 
 export interface BookingValidationErrors {
-  serviceId?: string;
+  serviceIds?: string;
   stylistId?: string;
   date?: string;
   timeSlot?: string;
@@ -72,6 +72,7 @@ export interface BookingRecord {
   bookingRef: string;
   slotKey: string;
   serviceId: string;
+  serviceIds: string[];
   serviceName: string;
   stylistId: Stylist['id'];
   stylistName: string;

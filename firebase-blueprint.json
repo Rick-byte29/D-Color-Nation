@@ -74,16 +74,20 @@
         },
         "serviceId": {
           "type": "string",
-          "description": "Selected service identifier.",
+          "description": "Primary selected service identifier.",
           "minLength": 2,
           "maxLength": 64,
           "pattern": "^[a-z0-9\\-]+$"
         },
+        "serviceIds": {
+          "type": "array",
+          "description": "List of all selected service identifiers (1 to 9 items)."
+        },
         "serviceName": {
           "type": "string",
-          "description": "Display name of the booked service.",
+          "description": "Display name summary of all booked services.",
           "minLength": 2,
-          "maxLength": 120
+          "maxLength": 240
         },
         "stylistId": {
           "type": "string",
