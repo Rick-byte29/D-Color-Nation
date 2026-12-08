@@ -60,6 +60,44 @@
   transform-origin: left;
 }
 
+@keyframes salon-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.brands-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: salon-marquee 38s linear infinite;
+  will-change: transform;
+}
+
+.brands-marquee-viewport:hover .brands-marquee-track,
+.brands-marquee-viewport:focus-within .brands-marquee-track {
+  animation-play-state: paused;
+}
+
+.brands-marquee-viewport {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 7%,
+    black 93%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 7%,
+    black 93%,
+    transparent 100%
+  );
+}
+
 /* Respect reduced motion preferences */
 @media (prefers-reduced-motion: reduce) {
   html {
@@ -69,5 +107,8 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+  .brands-marquee-track {
+    animation: none;
   }
 }

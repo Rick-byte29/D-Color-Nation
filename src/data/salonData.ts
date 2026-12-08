@@ -1,10 +1,104 @@
 import type {
+  BrandItem,
   FaqItem,
   GalleryItem,
   ServiceItem,
   Stylist,
   TestimonialItem,
 } from '../types/salon';
+
+export const SALON_BRANDS: BrandItem[] = [
+  {
+    id: 'loreal',
+    name: "L'Oréal Professionnel",
+    category: {
+      en: 'Color & Haircare',
+      as: 'কালাৰ আৰু হেয়াৰ কেয়াৰ',
+      hi: 'कलर और हेयरकेयर',
+    },
+  },
+  {
+    id: 'kerastase',
+    name: 'Kérastase',
+    category: {
+      en: 'Shampoos & Scalp Rituals',
+      as: 'চেম্পু আৰু স্কাল্প স্পা',
+      hi: 'शैंपू और स्कैल्प केयर',
+    },
+  },
+  {
+    id: 'olaplex',
+    name: 'OLAPLEX',
+    category: {
+      en: 'Bond Repair Creams',
+      as: 'বণ্ড ৰিপেয়াৰ ক্ৰীম',
+      hi: 'बॉन्ड रिपेयर क्रीम',
+    },
+  },
+  {
+    id: 'moroccanoil',
+    name: 'Moroccanoil',
+    category: {
+      en: 'Argan Serums & Masks',
+      as: 'আৰ্গান চেৰাম আৰু মাস্ক',
+      hi: 'आर्गन सीरम और मास्क',
+    },
+  },
+  {
+    id: 'schwarzkopf',
+    name: 'Schwarzkopf Professional',
+    category: {
+      en: 'Smoothing & Styling',
+      as: 'স্মুথিং আৰু ষ্টাইলিং',
+      hi: 'स्मूदिंग और स्टाइलिंग',
+    },
+  },
+  {
+    id: 'wella',
+    name: 'Wella Professionals',
+    category: {
+      en: 'Luminous Gloss',
+      as: 'উজ্জ্বল গ্ল’ছ',
+      hi: 'ल्यूमिनस ग्लॉस',
+    },
+  },
+  {
+    id: 'o3plus',
+    name: 'O3+ Professional',
+    category: {
+      en: 'Radiance Creams & Facials',
+      as: 'ফেচিয়েল আৰু ছালৰ ক্ৰীম',
+      hi: 'फेशियल और स्किन क्रीम',
+    },
+  },
+  {
+    id: 'cheryls',
+    name: "Cheryl's Cosmeceuticals",
+    category: {
+      en: 'Barrier Renewal Skincare',
+      as: 'ছাল সজীৱকৰণ সামগ্ৰী',
+      hi: 'स्किनकेयर क्रीम्स',
+    },
+  },
+  {
+    id: 'mac',
+    name: 'M·A·C Cosmetics',
+    category: {
+      en: 'Bridal Skin Finish',
+      as: 'ব্ৰাইডেল মেকআপ',
+      hi: 'ब्राइडल मेकअप',
+    },
+  },
+  {
+    id: 'dyson',
+    name: 'Dyson Professional',
+    category: {
+      en: 'Precision Styling Tools',
+      as: 'প্ৰিচিজন ষ্টাইলিং',
+      hi: 'प्रिसिजन स्टाइलिंग',
+    },
+  },
+];
 
 export const SALON_IMAGES = {
   heroInterior: '/src/assets/images/hero_salon_interior_1796719770717.jpg',

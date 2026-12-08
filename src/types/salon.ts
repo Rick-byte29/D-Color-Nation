@@ -111,3 +111,9 @@ export interface GalleryItem {
   category: LocalizedText;
   objectPosition?: string;
 }
+
+export interface BrandItem {
+  id: string;
+  name: string;
+  category: LocalizedText;
+}

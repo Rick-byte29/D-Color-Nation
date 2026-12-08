@@ -57,6 +57,9 @@ export interface SiteCopy {
     startingFrom: string;
     reserveAction: string;
   };
+  brands: {
+    label: string;
+  };
   gallery: {
     kicker: string;
     heading: string;
@@ -216,6 +219,9 @@ export const TRANSLATIONS: Record<Language, SiteCopy> = {
       minutesSuffix: 'min',
       startingFrom: 'From',
       reserveAction: 'Reserve',
+    },
+    brands: {
+      label: 'Trusted Shampoos, Creams & Professional Formulations',
     },
     gallery: {
       kicker: 'The Lookbook',
@@ -384,6 +390,9 @@ export const TRANSLATIONS: Record<Language, SiteCopy> = {
       startingFrom: 'আৰম্ভণি',
       reserveAction: 'বুক কৰক',
     },
+    brands: {
+      label: 'আমাৰ বিশ্বস্ত চেম্পু, ক্ৰীম আৰু প্ৰফেশ্যনেল ব্ৰেণ্ডসমূহ',
+    },
     gallery: {
       kicker: 'লুকবুক',
       heading: 'আমাৰ ষ্টুডিঅ’ৰ শেহতীয়া শিল্পকৰ্ম।',
@@ -550,6 +559,9 @@ export const TRANSLATIONS: Record<Language, SiteCopy> = {
       minutesSuffix: 'मिनट',
       startingFrom: 'शुरुआत',
       reserveAction: 'बुक करें',
+    },
+    brands: {
+      label: 'हमारे विश्वसनीय शैंपू, क्रीम्स और प्रोफेशनल ब्रांड्स',
     },
     gallery: {
       kicker: 'लुकबुक',

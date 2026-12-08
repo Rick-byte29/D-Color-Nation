@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { BookingSection } from './components/BookingSection';
+import { BrandsMarqueeSection } from './components/BrandsMarqueeSection';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { FaqSection } from './components/FaqSection';
 import { Footer } from './components/Footer';
@@ -81,6 +82,7 @@ export default function App() {
             language={language}
             onSelectServiceForBooking={handleSelectServiceForBooking}
           />
+          <BrandsMarqueeSection copy={copy} language={language} />
           <GallerySection copy={copy} language={language} />
           <BookingSection
             copy={copy}
